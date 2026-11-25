@@ -12,6 +12,10 @@ import { InboxLive } from "./InboxLive";
 export const metadata = { title: "WhatsApp inbox" };
 const SRC: Record<string, string> = { bot: "Bot", broadcast: "Bulk message", series: "Weekly series", reminder: "Meeting reminder", inbox: "" };
 const time = (d: Date) => d.toLocaleTimeString("en-US", { timeZone: env.displayTimezone, hour: "numeric", minute: "2-digit" });
+/** WhatsApp formatting: *bold*, _italic_, ~strike~ (text escaped first). */
+const waHtml = (t: string) =>
+  t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/(^|\s)_([^_\n]+)_/g, "$1<i>$2</i>").replace(/~([^~\n]+)~/g, "<s>$1</s>");
 const day = (d: Date) => d.toLocaleDateString("en-US", { timeZone: env.displayTimezone, month: "short", day: "numeric" });
 
 export default async function Inbox({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -78,7 +82,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<Re
               {msgs.map((m) => (
                 <div key={m.id} className={`wa-msg ${m.direction}`}>
                   {m.direction === "out" && SRC[m.source || ""] ? <div className="src">{SRC[m.source || ""]}</div> : null}
-                  <div>{m.body}</div>
+                  <div dangerouslySetInnerHTML={{ __html: waHtml(m.body || "") }} />
                   <div className="tm">{day(m.createdAt)} {time(m.createdAt)} {m.direction === "out" ? <span className={m.status === "read" ? "tick-read" : ""}>{m.status === "failed" ? "⚠ failed" : m.status === "sent" ? "✓" : "✓✓"}</span> : null}</div>
                 </div>
               ))}
