@@ -27,6 +27,7 @@
   "homepage": "https://github.com/waliworkshere/yoodco-email#readme",
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "@xyflow/react": "^12.12.1",
     "bcryptjs": "^3.0.2",
     "exceljs": "^4.4.0",
     "imapflow": "^2.10.0",

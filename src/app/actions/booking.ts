@@ -1,4 +1,6 @@
 "use server";
+import { db } from "@/lib/db";
+import { normalizePhone } from "@/lib/whatsapp/phone";
 import { redirect } from "next/navigation";
 import { fillTemplate } from "@/lib/render";
 import { varsFor } from "@/lib/engine/send";
@@ -33,7 +35,9 @@ export async function bookSlot(form: FormData) {
     location: cc.campaign.meetingVideo === "ZOOM" ? null : cc.campaign.meetingLocation,
     enrollment: cc,
   });
-  const withVideo = await attachVideo(meeting, cc);
+  const phone = normalizePhone(String(form.get("phone") ?? "")) || current?.phone || null;
+  const withPhone = phone ? await db.meeting.update({ where: { id: meeting.id }, data: { phone, reminderSentAt: null } }) : meeting;
+  const withVideo = await attachVideo(withPhone, cc);
   let invite = "sent";
   try {
     await sendInvite(withVideo, cc);

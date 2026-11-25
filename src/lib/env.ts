@@ -47,6 +47,10 @@ export const env = {
     if (s.length < 32) throw new Error("ENCRYPTION_KEY must be at least 32 characters.");
     return s;
   },
+  /** Token Meta sends when it checks the WhatsApp webhook. Derived from the encryption key unless set. */
+  get whatsappVerifyToken() {
+    return process.env.WHATSAPP_VERIFY_TOKEN || createHash("sha256").update(`yood-wa-verify:${this.encryptionKey}`).digest("hex").slice(0, 32);
+  },
   /** Time zone used to display dates in the dashboard. */
   get displayTimezone() {
     return process.env.APP_TIMEZONE || "Asia/Dubai";

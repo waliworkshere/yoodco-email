@@ -38,3 +38,6 @@ export const IconPause = (p: SVGProps<SVGSVGElement>) => (
 export const IconCalendar = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base} {...p}><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4M8.5 14.5l2 2 4-4" /></svg>
 );
+export const IconWhatsApp = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}><path d="M3.5 20.5 5 16.3A8.5 8.5 0 1 1 8 19.2z" /><path d="M9 8.6c.3 2.8 2.6 5.3 5.6 6 .5-.6.8-1 1.3-1.4l-1.8-1-.9.9a4.6 4.6 0 0 1-2.3-2.3l.9-.9-1-1.8c-.4.4-.9.8-1.8.5z" /></svg>
+);

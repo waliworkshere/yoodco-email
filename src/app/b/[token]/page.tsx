@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import { notFound, redirect } from "next/navigation";
 import { fillTemplate } from "@/lib/render";
 import { companyFromEmail, varsFor } from "@/lib/engine/send";
@@ -21,6 +22,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const ctx = await resolveBooking(token);
   if (!ctx) notFound();
   const { cc, message, current } = ctx;
+  const waReminders = Boolean(await db.waAccount.findFirst({ where: { reminderHours: { gt: 0 } }, select: { id: true } }));
   const { campaign, contact, mailbox } = cc;
 
   const fresh = !sp.booked && !sp.canceled && !sp.error;
@@ -79,7 +81,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         ) : null}
 
         {campaign.bookingMode === "BUILT_IN" ? (
-          <SlotPicker token={token} slots={slots} duration={campaign.meetingDurationMin} rescheduling={Boolean(current)} />
+          <SlotPicker token={token} slots={slots} duration={campaign.meetingDurationMin} rescheduling={Boolean(current)} askPhone={waReminders} />
         ) : campaign.bookingMode === "EXTERNAL" && campaign.bookingUrl ? (
           <p><a className="bk-btn" href={prefillBookingUrl(campaign.bookingUrl, { name, email: contact.email }, cc.id)}>Choose a time</a></p>
         ) : (

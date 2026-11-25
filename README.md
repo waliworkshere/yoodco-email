@@ -1,5 +1,7 @@
 # Yoodco Email
 
+**New:** WhatsApp bulk messages, weekly series, auto-reply bots, a shared inbox and meeting reminders. See [WHATSAPP.md](WHATSAPP.md).
+
 Outbound email sequences sent from your team's own mailboxes, paced so they don't land in spam, that turn interested replies into meetings in the calendar.
 
 Upload the same contact sheet you use today (contact, sender mailbox, and the copy for Email 1, 2 and 3). The system queues every email, sends at most a set number per hour with random gaps, pauses outside working hours, sends follow-ups on schedule, and stops the sequence the moment someone replies.

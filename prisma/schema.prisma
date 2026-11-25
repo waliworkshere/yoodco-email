@@ -395,6 +395,8 @@ model Meeting {
   endsAt            DateTime?
   hostEmail         String?
   location          String?
+  phone             String?          // WhatsApp number given on the booking page, for reminders
+  reminderSentAt    DateTime?
   videoId           String?          // Zoom meeting id, when one was created for this booking
   notes             String?
   createdAt         DateTime         @default(now())
@@ -417,4 +419,179 @@ model Integration {
   connectedAt     DateTime?
   lastError       String?
   updatedAt       DateTime  @updatedAt
+}
+
+// ─── WhatsApp (Cloud API) ────────────────────────────────────────────────
+// The connected WhatsApp Business number. One per workspace.
+model WaAccount {
+  id             String   @id @default(cuid())
+  wabaId         String
+  phoneNumberId  String   @unique
+  displayPhone   String?
+  verifiedName   String?
+  accessTokenEnc String
+  appId          String?
+  appSecretEnc   String?  // verifies webhook signatures
+  sandbox        Boolean  @default(false) // practice number: nothing leaves the app
+  sandboxTemplates Json   @default("[]")
+  reminderTemplate String? // approved template used for meeting reminders
+  reminderLanguage String?
+  reminderHours    Int     @default(24)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model WaContact {
+  id                 String    @id @default(cuid())
+  phone              String    @unique // digits with country code, e.g. 13125550100
+  name               String?
+  tags               String[]  @default([])
+  attributes         Json      @default("{}")
+  optedIn            Boolean   @default(true)
+  contactId          String?   // the email contact with the same person, when known
+  lastInboundAt      DateTime?
+  lastMessageAt      DateTime?
+  lastMessagePreview String?
+  unread             Int       @default(0)
+  createdAt          DateTime  @default(now())
+
+  messages   WaMessage[]
+  recipients WaBroadcastRecipient[]
+  session    WaFlowSession?
+  series     WaSeriesMember[]
+
+  @@index([lastMessageAt])
+}
+
+enum WaBroadcastStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  COMPLETED
+  FAILED
+  CANCELED
+}
+
+model WaBroadcast {
+  id                 String            @id @default(cuid())
+  name               String
+  templateName       String
+  templateLanguage   String
+  templateComponents Json              @default("[]")
+  variableMap        Json              @default("[]")
+  headerMediaId      String?
+  headerType         String?
+  audienceTags       String[]          @default([])
+  status             WaBroadcastStatus @default(DRAFT)
+  scheduledAt        DateTime?
+  total              Int               @default(0)
+  sent               Int               @default(0)
+  delivered          Int               @default(0)
+  read               Int               @default(0)
+  replied            Int               @default(0)
+  failed             Int               @default(0)
+  createdById        String?
+  createdAt          DateTime          @default(now())
+
+  recipients WaBroadcastRecipient[]
+}
+
+enum WaRecipientStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+model WaBroadcastRecipient {
+  id          String            @id @default(cuid())
+  broadcastId String
+  broadcast   WaBroadcast       @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  waContactId String?
+  waContact   WaContact?        @relation(fields: [waContactId], references: [id], onDelete: SetNull)
+  phone       String
+  name        String?
+  attributes  Json              @default("{}")
+  status      WaRecipientStatus @default(PENDING)
+  waMessageId String?
+  error       String?
+  repliedAt   DateTime?
+  updatedAt   DateTime          @updatedAt
+
+  @@index([broadcastId, status])
+  @@index([waMessageId])
+}
+
+model WaMessage {
+  id          String    @id @default(cuid())
+  waContactId String
+  waContact   WaContact @relation(fields: [waContactId], references: [id], onDelete: Cascade)
+  direction   String    // in | out
+  type        String    @default("text")
+  body        String?
+  payload     Json?
+  waMessageId String?
+  status      String?   // sent | delivered | read | failed
+  source      String?   // customer | inbox | bot | broadcast | series | reminder
+  createdAt   DateTime  @default(now())
+
+  @@index([waContactId, createdAt])
+  @@index([waMessageId])
+}
+
+model WaFlow {
+  id        String   @id @default(cuid())
+  name      String
+  keywords  String[] @default([])
+  matchType String   @default("exact") // exact | contains | any
+  isActive  Boolean  @default(false)
+  nodes     Json     @default("[]")
+  edges     Json     @default("[]")
+  runs      Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sessions WaFlowSession[]
+}
+
+model WaFlowSession {
+  waContactId String    @id
+  waContact   WaContact @relation(fields: [waContactId], references: [id], onDelete: Cascade)
+  flowId      String
+  flow        WaFlow    @relation(fields: [flowId], references: [id], onDelete: Cascade)
+  nodeId      String
+  updatedAt   DateTime  @updatedAt
+}
+
+/// A drip series: everyone with the series tag gets the next message every few days
+/// (e.g. "a weekly chapter via WhatsApp").
+model WaSeries {
+  id           String   @id @default(cuid())
+  name         String
+  tag          String   // joining = having this tag (a bot can add it)
+  intervalDays Int      @default(7)
+  sendHour     Int      @default(9) // local hour in the workspace time zone
+  steps        Json     @default("[]") // [{ templateName, language, variableMap }]
+  isActive     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  members WaSeriesMember[]
+}
+
+model WaSeriesMember {
+  id          String    @id @default(cuid())
+  seriesId    String
+  series      WaSeries  @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  waContactId String
+  waContact   WaContact @relation(fields: [waContactId], references: [id], onDelete: Cascade)
+  nextStep    Int       @default(0)
+  nextAt      DateTime
+  finishedAt  DateTime?
+  lastError   String?
+  joinedAt    DateTime  @default(now())
+
+  @@unique([seriesId, waContactId])
+  @@index([nextAt])
 }

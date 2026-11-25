@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { bookSlot } from "@/app/actions/booking";
 
 /** Free times grouped by day, shown in the visitor's own time zone. */
-export function SlotPicker({ token, slots, duration, rescheduling }: { token: string; slots: string[]; duration: number; rescheduling: boolean }) {
+export function SlotPicker({ token, slots, duration, rescheduling, askPhone = false }: { token: string; slots: string[]; duration: number; rescheduling: boolean; askPhone?: boolean }) {
   // Times depend on the visitor's time zone, so they are drawn in the browser only
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
@@ -52,6 +52,12 @@ export function SlotPicker({ token, slots, duration, rescheduling }: { token: st
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="slot" value={picked} />
           <span>{longFmt.format(new Date(picked))}</span>
+          {askPhone && !rescheduling ? (
+            <label className="bk-phone">
+              <span>WhatsApp number for a reminder <em>(optional)</em></span>
+              <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 312 555 0100" />
+            </label>
+          ) : null}
           <button className="bk-btn" type="submit" disabled={busy}>{busy ? "Booking…" : rescheduling ? "Move to this time" : "Confirm"}</button>
         </form>
       ) : null}

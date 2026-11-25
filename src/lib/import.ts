@@ -68,7 +68,7 @@ function cellText(v: unknown): string {
   return String(v);
 }
 
-async function readTable(buf: Buffer, filename: string): Promise<string[][]> {
+export async function readTable(buf: Buffer, filename: string): Promise<string[][]> {
   if (/\.csv$|\.txt$/i.test(filename)) {
     const text = buf.toString("utf8").replace(/^﻿/, "");
     const parsed = Papa.parse<string[]>(text, { skipEmptyLines: "greedy" });

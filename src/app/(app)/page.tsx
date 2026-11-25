@@ -58,6 +58,16 @@ export default async function Overview({ searchParams }: { searchParams: Promise
     db.meeting.findMany({ where: { mode: "LIVE", status: "BOOKED", startsAt: { gte: new Date(Date.now() - 3_600_000) } }, orderBy: { startsAt: "asc" }, take: 5 }),
   ]);
 
+  const wa = await db.waAccount.findFirst({ select: { sandbox: true } });
+  const [waContacts, waSent, waRead, waUnread] = wa
+    ? await Promise.all([
+        db.waContact.count({ where: { optedIn: true } }),
+        db.waMessage.count({ where: { direction: "out", createdAt: { gte: since } } }),
+        db.waMessage.count({ where: { direction: "out", status: "read", createdAt: { gte: since } } }),
+        db.waContact.aggregate({ _sum: { unread: true } }).then((r) => r._sum.unread ?? 0),
+      ])
+    : [0, 0, 0, 0];
+
   const progress = await Promise.all(
     campaigns.map((c) => db.campaignContact.count({ where: { campaignId: c.id, status: { notIn: ["QUEUED", "ACTIVE"] } } })),
   );
@@ -203,6 +213,22 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               </ul>
             ) : (
               <div className="card-body small muted">Meetings booked from replies appear here. Interested people get your booking link automatically.</div>
+            )}
+          </section>
+          <section className="card" data-tour="whatsapp">
+            <div className="card-head">
+              <h2>WhatsApp</h2>
+              <Link className="btn btn-sm" href={wa ? "/whatsapp/inbox" : "/whatsapp"}>{wa ? (waUnread ? `Inbox · ${waUnread} new` : "Inbox") : "Set up"}</Link>
+            </div>
+            {wa ? (
+              <div className="card-body stack small">
+                <div className="row" style={{ justifyContent: "space-between" }}><span className="muted">Opted-in contacts</span><b className="num">{waContacts.toLocaleString("en-US")}</b></div>
+                <div className="row" style={{ justifyContent: "space-between" }}><span className="muted">Sent this week</span><b className="num">{waSent.toLocaleString("en-US")}</b></div>
+                <div className="row" style={{ justifyContent: "space-between" }}><span className="muted">Read rate</span><b className="num">{waSent ? `${Math.round((waRead / waSent) * 100)}%` : "–"}</b></div>
+                {wa.sandbox ? <span className="faint">Practice number</span> : null}
+              </div>
+            ) : (
+              <div className="card-body small muted">Bulk messages, a weekly series, auto-reply bots and meeting reminders on WhatsApp, next to your email.</div>
             )}
           </section>
           <section className="card" data-tour="mailboxes">

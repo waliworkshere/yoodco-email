@@ -23,12 +23,15 @@ function label(root: ParentNode) {
 export function TableLabels() {
   const path = usePathname();
   useEffect(() => {
-    label(document);
+    // Wait a moment so React has finished hydrating streamed tables before we add attributes
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const later = () => { clearTimeout(t); t = setTimeout(() => label(document), 600); };
+    later();
     const main = document.querySelector("main");
-    if (!main) return;
-    const obs = new MutationObserver(() => label(document));
+    if (!main) return () => clearTimeout(t);
+    const obs = new MutationObserver(later);
     obs.observe(main, { childList: true, subtree: true });
-    return () => obs.disconnect();
+    return () => { obs.disconnect(); clearTimeout(t); };
   }, [path]);
   return null;
 }

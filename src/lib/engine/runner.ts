@@ -3,6 +3,25 @@ import { env } from "../env";
 import { tick, type TickReport } from "./scheduler";
 import { scanInboxes } from "./inbox";
 import { isInWindow } from "../schedule";
+import { getAccount } from "../whatsapp/client";
+import { sendDueBroadcasts } from "../whatsapp/broadcast";
+import { sendDueSeries } from "../whatsapp/series";
+import { sendDueReminders } from "../whatsapp/reminders";
+
+/** WhatsApp work for one pass: bulk messages, weekly series, meeting reminders. Never breaks email sending. */
+async function whatsappPass(budgetMs: number) {
+  try {
+    const acct = await getAccount();
+    if (!acct) return null;
+    const broadcasts = await sendDueBroadcasts(budgetMs);
+    const series = await sendDueSeries(acct);
+    const reminders = await sendDueReminders(acct);
+    return { broadcasts, series, reminders };
+  } catch (e) {
+    console.error("whatsapp pass failed", e);
+    return { error: String((e as Error)?.message || e) };
+  }
+}
 
 /**
  * Shared by the long-running worker (`npm run worker`) and the serverless
@@ -33,6 +52,7 @@ export interface CycleResult {
   failed: number;
   reports: TickReport[];
   inbox?: Record<string, unknown>;
+  whatsapp?: Record<string, unknown> | null;
   skipped?: string;
 }
 
@@ -51,7 +71,8 @@ async function workAhead(withinMs: number) {
   const running = await db.campaign.findMany({ where: { status: "RUNNING" } });
   if (running.some((c) => (c.mode === "TEST" && c.testFastForward) || isInWindow(now, c))) return true;
   const due = await db.campaignContact.count({ where: { bookingReplySentAt: null, bookingReplyDueAt: { lte: new Date(now.getTime() + withinMs) } } });
-  return due > 0;
+  if (due > 0) return true;
+  return (await db.waBroadcast.count({ where: { OR: [{ status: "SENDING" }, { status: "SCHEDULED", scheduledAt: { lte: new Date(now.getTime() + withinMs) } }] } })) > 0;
 }
 
 /** Runs scheduler ticks for up to `budgetMs`, then returns. Reads inboxes when due. */
@@ -61,11 +82,13 @@ export async function runFor(instance: string, budgetMs: number, tickMs: number)
   if (!(await claimLeadership(instance, startedAt))) return { ...out, skipped: "Another sender is running" };
   try {
     out.inbox = await scanInboxesIfDue();
+    out.whatsapp = await whatsappPass(Math.min(15_000, budgetMs / 3));
     while (Date.now() - startedAt.getTime() < budgetMs) {
       const began = Date.now();
       if (!(await claimLeadership(instance, startedAt, { sent: out.sent, failed: out.failed, ticks: out.ticks }))) break;
       const reports = await tick();
       out.ticks++;
+      if (out.ticks % 3 === 0) await sendDueBroadcasts(8_000).catch(() => 0);
       for (const r of reports) {
         if (r.action === "sent") out.sent++;
         if (r.action === "failed") out.failed++;
