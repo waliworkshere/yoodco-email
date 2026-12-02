@@ -72,6 +72,8 @@ export async function composeStep(cc: EnrollmentWithAll, step: number, token: st
     trackClicks: campaign.trackClicks,
     signature: mailbox.signature,
     unsubscribeLine: campaign.unsubscribeFooter ? campaign.unsubscribeText : null,
+    headerImageUrl: env.emailHeaderLogo,
+    headerImageAlt: env.client?.name ?? null,
   });
 
   let subject = rendered.subject;

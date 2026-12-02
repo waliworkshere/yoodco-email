@@ -52,6 +52,12 @@ export const env = {
     const u = (process.env.BOOKING_URL || "").trim();
     return /^https:\/\//.test(u) ? u : null;
   },
+  /** Logo shown centered at the top of every email (EMAIL_HEADER_LOGO: https URL or a path on this site). */
+  get emailHeaderLogo() {
+    const v = (process.env.EMAIL_HEADER_LOGO || "").trim();
+    if (!v) return null;
+    return /^https:\/\//.test(v) ? v : v.startsWith("/") ? `${this.appUrl}${v}` : null;
+  },
   /** Co-branding for a client workspace: CLIENT_NAME="OwnerRecon", CLIENT_LOGO="/clients/ownerrecon.svg". */
   get client() {
     const name = (process.env.CLIENT_NAME || "").trim();

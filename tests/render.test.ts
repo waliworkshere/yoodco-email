@@ -44,3 +44,15 @@ describe("renderEmail", () => {
     expect(x.links).toEqual(["https://yood.ai"]);
   });
 });
+
+describe("links with text and header logo", () => {
+  const o = { appUrl: "https://app.test", token: "tok", trackOpens: false, trackClicks: true };
+  it("renders [text](url) as a link with that text, and as text: url in plain text", () => {
+    const r = renderEmail("S", "Book your review: [click here](https://calendar.google.com/x?y=1)\nThanks", {}, { ...o, headerImageUrl: "https://app.test/logo.png", headerImageAlt: "OwnerRecon" });
+    expect(r.html).toContain('>click here</a>');
+    expect(r.html).toContain('href="https://app.test/t/c/tok/0"');
+    expect(r.links).toEqual(["https://calendar.google.com/x?y=1"]);
+    expect(r.text).toContain("click here: https://calendar.google.com/x?y=1");
+    expect(r.html).toContain('<img src="https://app.test/logo.png" width="180" alt="OwnerRecon"');
+  });
+});
