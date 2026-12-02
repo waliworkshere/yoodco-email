@@ -1,3 +1,5 @@
+import { env } from "@/lib/env";
+import { Brand } from "@/components/Brand";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { workerStatus } from "@/lib/stats";
@@ -19,8 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <header className="topbar">
         <div className="topbar-in">
           <Link className="brand" href="/">
-            <img src="/logo.png" alt="" />
-            <span>Yood<small>Outreach</small></span>
+            <Brand />
           </Link>
           <div data-tour="nav" className="nav-wrap"><Nav /></div>
           <div className="top-right">
@@ -37,7 +38,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </main>
       <footer className="footer">
         <div className="footer-in">
-          <span>Yood Outreach · paced sequences from your own mailboxes</span>
+          <span>{env.client ? `${env.client.name} outreach · powered by Yood` : "Yood Outreach · paced sequences from your own mailboxes"}</span>
           <span>Signed in as {user.email}</span>
         </div>
       </footer>

@@ -1,4 +1,5 @@
 "use server";
+import { env } from "@/lib/env";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
@@ -78,6 +79,8 @@ export async function createCampaign(form: FormData) {
       createdById: user.id,
       timezone: str(form, "timezone") || "Asia/Dubai",
       hourlyLimit: int(form, "hourlyLimit", 20, 1, 500),
+      // Workspace default booking page (e.g. the client's Google Calendar link)
+      ...(env.defaultBookingUrl ? { bookingMode: "EXTERNAL" as const, bookingUrl: env.defaultBookingUrl } : {}),
       steps: {
         create: Array.from({ length: stepCount }, (_, i) => ({ order: i + 1, delayDays: i === 0 ? 0 : (delays[i] ?? 3) })),
       },

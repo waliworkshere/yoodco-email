@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: "Yood Outreach", template: "%s · Yood Outreach" },
-  description: "Paced outbound sequences from your own mailboxes, with open, click and reply tracking.",
-  robots: { index: false, follow: false },
-};
+export function generateMetadata(): Metadata {
+  const name = process.env.CLIENT_NAME ? `${process.env.CLIENT_NAME} Outreach · Yood` : "Yood Outreach";
+  return {
+    title: { default: name, template: `%s · ${name}` },
+    description: "Paced outbound sequences from your own mailboxes, with open, click and reply tracking.",
+    robots: { index: false, follow: false },
+  };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

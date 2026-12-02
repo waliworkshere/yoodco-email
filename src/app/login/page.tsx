@@ -1,3 +1,4 @@
+import { Brand } from "@/components/Brand";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { LoginForm } from "./LoginForm";
@@ -11,8 +12,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <main className="auth">
       <div className="card">
         <div className="brand">
-          <img src="/logo.png" alt="" />
-          <span>Yood<small>Outreach</small></span>
+          <Brand size="lg" />
         </div>
         <div>
           <h1 style={{ fontSize: 22 }}>Welcome back</h1>

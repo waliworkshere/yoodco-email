@@ -47,6 +47,16 @@ export const env = {
     if (s.length < 32) throw new Error("ENCRYPTION_KEY must be at least 32 characters.");
     return s;
   },
+  /** Booking page new campaigns use by default (BOOKING_URL), e.g. a Google Calendar booking link. */
+  get defaultBookingUrl() {
+    const u = (process.env.BOOKING_URL || "").trim();
+    return /^https:\/\//.test(u) ? u : null;
+  },
+  /** Co-branding for a client workspace: CLIENT_NAME="OwnerRecon", CLIENT_LOGO="/clients/ownerrecon.svg". */
+  get client() {
+    const name = (process.env.CLIENT_NAME || "").trim();
+    return name ? { name, logo: (process.env.CLIENT_LOGO || "").trim() || null } : null;
+  },
   /** Token Meta sends when it checks the WhatsApp webhook. Derived from the encryption key unless set. */
   get whatsappVerifyToken() {
     return process.env.WHATSAPP_VERIFY_TOKEN || createHash("sha256").update(`yood-wa-verify:${this.encryptionKey}`).digest("hex").slice(0, 32);

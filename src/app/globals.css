@@ -520,3 +520,11 @@ tbody tr:hover td { background: #f7fbfd; }
   .top-right .live-dot { max-width: 185px; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 1180px) and (min-width: 981px) { .top-right .live-dot { display: none; } }
+
+/* Co-branding (client workspaces) */
+.brand-in { display: inline-flex; align-items: center; gap: 12px; }
+.brand-x { color: var(--faint); font-weight: 400; font-size: 20px; margin: 0 -2px; }
+.client-tile { width: 40px; height: 40px; border-radius: 10px; background: #0b2a3a; display: grid; place-items: center; flex: none; }
+.client-tile img { width: 34px !important; height: 34px !important; object-fit: contain; }
+.brand-in.lg .client-tile { width: 48px; height: 48px; border-radius: 12px; }
+.brand-in.lg .client-tile img { width: 42px !important; height: 42px !important; }
