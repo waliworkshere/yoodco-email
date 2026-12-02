@@ -324,6 +324,19 @@ export async function updateCampaignSettings(form: FormData) {
       },
     });
   }
+  // Add or remove emails in the sequence (the Add email / Remove last email buttons)
+  const op = str(form, "stepOp");
+  if (op === "add" && steps.length < 10) {
+    await db.campaignStep.create({ data: { campaignId: id, order: steps.length + 1, delayDays: 3 } });
+    go(`/campaigns/${id}`, { tab: "settings", notice: `Email ${steps.length + 1} added. Write it below and save.` });
+  }
+  if (op === "remove" && steps.length > 1) {
+    const last = steps.reduce((a, b) => (b.order > a.order ? b : a));
+    const sent = await db.message.count({ where: { campaignContact: { campaignId: id }, step: last.order } });
+    if (sent) go(`/campaigns/${id}`, { tab: "settings", error: `Email ${last.order} has already gone out to some contacts, so it can't be removed.` });
+    await db.campaignStep.delete({ where: { id: last.id } });
+    go(`/campaigns/${id}`, { tab: "settings", notice: `Email ${last.order} removed.` });
+  }
   go(`/campaigns/${id}`, { tab: "settings", notice: "Settings saved." });
 }
 

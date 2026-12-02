@@ -8,6 +8,8 @@ const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${St
 export function SettingsTab({ campaign: c }: { campaign: Campaign & { steps: CampaignStep[] } }) {
   return (
     <form action={updateCampaignSettings} className="stack" style={{ gap: 20 }}>
+      {/* Pressing Enter saves, instead of triggering the first button (Add email) */}
+      <button type="submit" aria-hidden tabIndex={-1} style={{ position: "absolute", left: -9999, width: 1, height: 1 }} />
       <input type="hidden" name="id" value={c.id} />
 
       <section className="card" id="meetings">
@@ -152,7 +154,7 @@ export function SettingsTab({ campaign: c }: { campaign: Campaign & { steps: Cam
       </section>
 
       <section className="card">
-        <div className="card-head"><h2>Sequence</h2><p>Copy from the sheet is used for each contact. The text below is only used when a contact&apos;s row is empty for that email.</p></div>
+        <div className="card-head" id="sequence"><h2>Sequence</h2><p>Write each email here, or put per-contact copy in the sheet (Email1_Subject, Email1_Body, Email2_…). Copy from the sheet wins; the text below is used for every contact whose row is empty for that email.</p></div>
         <div className="card-body form">
           {c.steps.map((s) => (
             <div key={s.id} className="fields" style={{ paddingBottom: 16, borderBottom: "1px solid var(--line)" }}>
@@ -167,16 +169,21 @@ export function SettingsTab({ campaign: c }: { campaign: Campaign & { steps: Cam
                 )}
               </div>
               <div className="field">
-                <label htmlFor={`subject_${s.order}`}>Fallback subject</label>
-                <input id={`subject_${s.order}`} name={`subject_${s.order}`} className="input" defaultValue={s.subject} placeholder="Used only if the sheet has none" />
+                <label htmlFor={`subject_${s.order}`}>Subject</label>
+                <input id={`subject_${s.order}`} name={`subject_${s.order}`} className="input" defaultValue={s.subject} placeholder={s.order === 1 ? "Quick question about {{companyName}}" : "Leave empty to reply in the same thread"} />
               </div>
               <div className="field span-2">
-                <label htmlFor={`body_${s.order}`}>Fallback body</label>
+                <label htmlFor={`body_${s.order}`}>Body</label>
                 <textarea id={`body_${s.order}`} name={`body_${s.order}`} className="textarea" defaultValue={s.body} placeholder={"Hi {{firstName|there}},\n\n…"} />
                 <span className="hint">Placeholders: {"{{firstName}}"}, {"{{lastName}}"}, {"{{companyName}}"}, {"{{senderName}}"}, {"{{senderFirstName}}"}, any sheet column. Add a fallback with {"{{firstName|there}}"}.</span>
               </div>
             </div>
           ))}
+          <div className="row">
+            {c.steps.length < 10 ? <button className="btn" name="stepOp" value="add">+ Add email {c.steps.length + 1}</button> : null}
+            {c.steps.length > 1 ? <button className="btn btn-danger" name="stepOp" value="remove">Remove email {c.steps.length}</button> : null}
+            <span className="hint">Changes above are saved when you click these.</span>
+          </div>
         </div>
       </section>
 
