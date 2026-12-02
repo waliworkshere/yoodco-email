@@ -78,7 +78,7 @@ async function workAhead(withinMs: number) {
 /**
  * How long the sender can wait before calling again. Lets the database sleep when there's nothing
  * to do (Neon's free plan counts every minute the database is awake):
- * 20 s while sending, until the next sending window (max 15 min) while a campaign is running,
+ * 20 s while sending, until the next sending window (max 30 min) while a campaign is running,
  * 30 min when nothing is running at all.
  */
 export async function nextCallSeconds(): Promise<number> {
@@ -88,7 +88,7 @@ export async function nextCallSeconds(): Promise<number> {
   const running = await db.campaign.findMany({ where: { status: "RUNNING" } });
   for (const c of running) {
     const open = nextWindowOpen(new Date(now), c);
-    caps.push(open ? (open.getTime() - now) / 1000 : 900, 900); // replies are still read every 15 min
+    caps.push(open ? (open.getTime() - now) / 1000 : 1800, 1800); // replies are still read every 30 min
   }
   const reply = await db.campaignContact.findFirst({ where: { bookingReplySentAt: null, bookingReplyDueAt: { not: null } }, orderBy: { bookingReplyDueAt: "asc" }, select: { bookingReplyDueAt: true } });
   if (reply?.bookingReplyDueAt) caps.push((reply.bookingReplyDueAt.getTime() - now) / 1000);
@@ -100,7 +100,7 @@ export async function nextCallSeconds(): Promise<number> {
     ]);
     if (series) caps.push((series.nextAt.getTime() - now) / 1000);
     if (bc?.scheduledAt) caps.push((bc.scheduledAt.getTime() - now) / 1000);
-    caps.push(900); // meeting reminders
+    caps.push(1800); // meeting reminders
   }
   return Math.round(Math.max(20, Math.min(1800, ...caps)));
 }
