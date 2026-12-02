@@ -118,7 +118,8 @@ export async function workerStatus() {
   const hb = await db.workerHeartbeat.findUnique({ where: { id: "worker" } });
   if (!hb) return { state: "never" as const, hb: null };
   const age = Date.now() - hb.lastBeat.getTime();
-  return { state: age < 90_000 ? ("online" as const) : ("offline" as const), hb, ageSeconds: Math.round(age / 1000) };
+  // The sender waits up to 30 min between calls when there is nothing to send
+  return { state: age < 35 * 60_000 ? ("online" as const) : ("offline" as const), hb, ageSeconds: Math.round(age / 1000) };
 }
 
 /** Emails a mailbox sent in the last 24h / 1h (live only). */
