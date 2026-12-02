@@ -134,3 +134,12 @@ describe("booking webhooks", () => {
     expect(bookingToolFromEmail("maya@acme.example", "New Event")).toBeNull();
   });
 });
+
+describe("forwarded Google Calendar booking notices", () => {
+  it("are recognised when the host forwards them", async () => {
+    const { bookingToolFromEmail } = await import("../src/lib/meetings/webhook");
+    const body = "---------- Forwarded message ---------\nFrom: Google Calendar <calendar-notification@google.com>\nAppointment booked by Risto Rossar risto@insly.com";
+    expect(bookingToolFromEmail("dan@ownerrecon.com", "Fwd: New appointment booked: Intro call", body)).toBe("CALENDAR_INVITE");
+    expect(bookingToolFromEmail("dan@ownerrecon.com", "Lunch?", "see you")).toBeNull();
+  });
+});

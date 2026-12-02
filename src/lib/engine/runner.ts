@@ -2,7 +2,7 @@ import { db } from "../db";
 import { env } from "../env";
 import { tick, type TickReport } from "./scheduler";
 import { scanInboxes } from "./inbox";
-import { isInWindow } from "../schedule";
+import { isInWindow, nextWindowOpen } from "../schedule";
 import { getAccount } from "../whatsapp/client";
 import { sendDueBroadcasts } from "../whatsapp/broadcast";
 import { sendDueSeries } from "../whatsapp/series";
@@ -73,6 +73,36 @@ async function workAhead(withinMs: number) {
   const due = await db.campaignContact.count({ where: { bookingReplySentAt: null, bookingReplyDueAt: { lte: new Date(now.getTime() + withinMs) } } });
   if (due > 0) return true;
   return (await db.waBroadcast.count({ where: { OR: [{ status: "SENDING" }, { status: "SCHEDULED", scheduledAt: { lte: new Date(now.getTime() + withinMs) } }] } })) > 0;
+}
+
+/**
+ * How long the sender can wait before calling again. Lets the database sleep when there's nothing
+ * to do (Neon's free plan counts every minute the database is awake):
+ * 20 s while sending, until the next sending window (max 15 min) while a campaign is running,
+ * 30 min when nothing is running at all.
+ */
+export async function nextCallSeconds(): Promise<number> {
+  if (await workAhead(60_000)) return 20;
+  const now = Date.now();
+  const caps: number[] = [];
+  const running = await db.campaign.findMany({ where: { status: "RUNNING" } });
+  for (const c of running) {
+    const open = nextWindowOpen(new Date(now), c);
+    caps.push(open ? (open.getTime() - now) / 1000 : 900, 900); // replies are still read every 15 min
+  }
+  const reply = await db.campaignContact.findFirst({ where: { bookingReplySentAt: null, bookingReplyDueAt: { not: null } }, orderBy: { bookingReplyDueAt: "asc" }, select: { bookingReplyDueAt: true } });
+  if (reply?.bookingReplyDueAt) caps.push((reply.bookingReplyDueAt.getTime() - now) / 1000);
+  const wa = await db.waAccount.count();
+  if (wa) {
+    const [series, bc] = await Promise.all([
+      db.waSeriesMember.findFirst({ where: { finishedAt: null, series: { isActive: true } }, orderBy: { nextAt: "asc" }, select: { nextAt: true } }),
+      db.waBroadcast.findFirst({ where: { status: "SCHEDULED" }, orderBy: { scheduledAt: "asc" }, select: { scheduledAt: true } }),
+    ]);
+    if (series) caps.push((series.nextAt.getTime() - now) / 1000);
+    if (bc?.scheduledAt) caps.push((bc.scheduledAt.getTime() - now) / 1000);
+    caps.push(900); // meeting reminders
+  }
+  return Math.round(Math.max(20, Math.min(1800, ...caps)));
 }
 
 /** Runs scheduler ticks for up to `budgetMs`, then returns. Reads inboxes when due. */

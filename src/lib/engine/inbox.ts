@@ -99,7 +99,7 @@ export async function detectMeetings(
     }
     return found;
   }
-  const tool = bookingToolFromEmail(from, parsed.subject ?? "");
+  const tool = bookingToolFromEmail(from, parsed.subject ?? "", parsed.text ?? "");
   if (tool) {
     const emails = [...new Set((parsed.text ?? "").match(EMAIL_RE) ?? [])].map((e) => e.toLowerCase()).filter((e) => !ownAddresses.has(e) && !/calendly|cal\.com|google\.com|hubspot|noreply|no-reply/.test(e));
     for (const email of emails) {

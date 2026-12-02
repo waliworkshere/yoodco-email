@@ -97,11 +97,13 @@ export function parseBookingWebhook(body: unknown): BookingNotice | null {
 }
 
 /** Booking-tool notification emails ("New Event: …" from Calendly, "New booking" from Cal.com). */
-export function bookingToolFromEmail(from: string, subject: string): MeetingSource | null {
+export function bookingToolFromEmail(from: string, subject: string, text = ""): MeetingSource | null {
   if (/calendly\.com/i.test(from) && /(new event|scheduled|booked)/i.test(subject)) return "CALENDLY";
   if (/cal\.com/i.test(from) && /(new (event|booking)|confirmed|scheduled|booked)/i.test(subject)) return "CAL_COM";
   if (/(hubspot|acuityscheduling|savvycal|zcal|youcanbook\.me|calendar-notification@google\.com)/i.test(from) && /(booked|new (meeting|appointment|event)|scheduled|appointment)/i.test(subject))
     return "CALENDAR_INVITE";
+  // Google Calendar booking pages notify the host; the host can forward those notices (e.g. with a Gmail filter)
+  if (/calendar-notification@google\.com|calendar\.app\.google|google calendar/i.test(text) && /(appointment|booked|booking)/i.test(subject)) return "CALENDAR_INVITE";
   return null;
 }
 
