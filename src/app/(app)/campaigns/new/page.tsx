@@ -57,8 +57,8 @@ export default async function NewCampaign({ searchParams }: { searchParams: Prom
             </div>
             <div className="field">
               <label htmlFor="timezone">Sending time zone</label>
-              <input id="timezone" name="timezone" className="input" defaultValue={env.displayTimezone} />
-              <span className="hint">Weekdays 09:00–17:00 in this zone. Adjustable later.</span>
+              <input id="timezone" name="timezone" className="input" list="tz-list" defaultValue={env.displayTimezone} /><datalist id="tz-list">{["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Phoenix", "America/Toronto", "Europe/London", "Europe/Paris", "Europe/Berlin", "Asia/Dubai", "Asia/Muscat", "Asia/Jerusalem", "Asia/Kolkata", "Asia/Singapore", "Australia/Sydney"].map((z) => <option key={z} value={z} />)}</datalist>
+              <span className="hint">A city-based name like America/New_York (not a country). Weekdays 09:00–17:00 in this zone. Adjustable later.</span>
             </div>
             <div className="field span-2">
               <span className="label">Contacts whose sender is not connected</span>

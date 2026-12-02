@@ -40,6 +40,8 @@ export async function createCampaign(form: FormData) {
   const name = str(form, "name");
   const file = form.get("file");
   if (!name) go("/campaigns/new", { error: "Give the campaign a name." });
+  const newTz = str(form, "timezone");
+  if (newTz && !isValidTimezone(newTz)) go("/campaigns/new", { error: `Unknown time zone "${newTz}". Pick one from the list, like America/Chicago.` });
   if (!(file instanceof File) || file.size === 0) go("/campaigns/new", { error: "Choose a contact sheet (.xlsx or .csv)." });
   const upload = file as File;
 

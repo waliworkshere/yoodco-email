@@ -130,7 +130,7 @@ export function SettingsTab({ campaign: c }: { campaign: Campaign & { steps: Cam
             </div>
             <div className="field">
               <label htmlFor="timezone">Time zone</label>
-              <input id="timezone" name="timezone" className="input" defaultValue={c.timezone} />
+              <input id="timezone" name="timezone" className="input" list="tz-list" defaultValue={c.timezone} /><datalist id="tz-list">{["America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles", "America/Phoenix", "America/Toronto", "Europe/London", "Europe/Paris", "Europe/Berlin", "Asia/Dubai", "Asia/Muscat", "Asia/Jerusalem", "Asia/Kolkata", "Asia/Singapore", "Australia/Sydney"].map((z) => <option key={z} value={z} />)}</datalist>
               <span className="hint">e.g. Asia/Dubai, Europe/London</span>
             </div>
             <div className="field">
