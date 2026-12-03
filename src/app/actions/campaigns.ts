@@ -1,6 +1,8 @@
 "use server";
 import { env } from "@/lib/env";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { runFor } from "@/lib/engine/runner";
 import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/auth";
@@ -158,6 +160,8 @@ export async function startCampaign(form: FormData) {
   const now = new Date();
   await db.campaignContact.updateMany({ where: { campaignId: id, status: "QUEUED", nextStepAt: null }, data: { nextStepAt: now } });
   await db.campaign.update({ where: { id }, data: { status: "RUNNING", startedAt: c.startedAt ?? now, nextSendAt: null, completedAt: null } });
+  // Send right away instead of waiting for the background sender's next check (up to 30 min when it was idle)
+  after(() => runFor(`start:${id.slice(-6)}`, 40_000, 3_000).then(() => undefined).catch((e) => console.error("start tick failed", e)));
   revalidatePath(path);
   go(path, { notice: c.mode === "TEST" ? "Test run started. Emails are captured, nobody receives them." : "Sending started. The first email goes out within a few minutes, during the sending window." });
 }
