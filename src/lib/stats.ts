@@ -122,15 +122,22 @@ export async function workerStatus() {
   return { state: age < 35 * 60_000 ? ("online" as const) : ("offline" as const), hb, ageSeconds: Math.round(age / 1000) };
 }
 
-/** Emails a mailbox sent in the last 24h / 1h (live only). */
+/** Emails a mailbox sent in the last 24h / 1h (live campaign emails plus test emails to real inboxes). */
 export async function mailboxUsage() {
   const now = Date.now();
   const [day, hour] = await Promise.all([
     db.message.groupBy({ by: ["mailboxId"], where: { mode: "LIVE", status: "SENT", sentAt: { gt: new Date(now - 86_400_000) } }, _count: { _all: true } }),
     db.message.groupBy({ by: ["mailboxId"], where: { mode: "LIVE", status: "SENT", sentAt: { gt: new Date(now - 3_600_000) } }, _count: { _all: true } }),
   ]);
-  return {
-    day: new Map(day.map((r) => [r.mailboxId ?? "", r._count._all])),
-    hour: new Map(hour.map((r) => [r.mailboxId ?? "", r._count._all])),
+  const [tDay, tHour] = await Promise.all([
+    db.testSend.groupBy({ by: ["mailboxId"], where: { status: "SENT", createdAt: { gt: new Date(now - 86_400_000) } }, _count: { _all: true } }),
+    db.testSend.groupBy({ by: ["mailboxId"], where: { status: "SENT", createdAt: { gt: new Date(now - 3_600_000) } }, _count: { _all: true } }),
+  ]);
+  const merge = (a: { mailboxId: string | null; _count: { _all: number } }[], b: typeof a) => {
+    const m = new Map<string, number>();
+    for (const r of [...a, ...b]) m.set(r.mailboxId ?? "", (m.get(r.mailboxId ?? "") ?? 0) + r._count._all);
+    return m;
   };
+  // Test emails to real inboxes are real sends, so they count toward the mailbox's limits
+  return { day: merge(day, tDay), hour: merge(hour, tHour) };
 }

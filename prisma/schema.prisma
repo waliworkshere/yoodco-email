@@ -24,28 +24,28 @@ enum Role {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String    @id @default(cuid())
+  email        String    @unique
   name         String
   passwordHash String
-  role         Role     @default(MEMBER)
-  createdAt    DateTime @default(now())
+  role         Role      @default(MEMBER)
+  createdAt    DateTime  @default(now())
   lastLoginAt  DateTime?
 }
 
 enum MailboxProvider {
-  GOOGLE        // Gmail / Google Workspace, connected with the user's own Google sign-in (OAuth)
-  GOOGLE_DWD    // Google Workspace, connected by an admin through a service account (domain-wide delegation)
-  MICROSOFT     // Microsoft 365 / Outlook, connected with OAuth
-  SMTP          // Any provider through SMTP + IMAP and a password / app password
-  SANDBOX       // Never delivers. Used for trying the system out.
+  GOOGLE // Gmail / Google Workspace, connected with the user's own Google sign-in (OAuth)
+  GOOGLE_DWD // Google Workspace, connected by an admin through a service account (domain-wide delegation)
+  MICROSOFT // Microsoft 365 / Outlook, connected with OAuth
+  SMTP // Any provider through SMTP + IMAP and a password / app password
+  SANDBOX // Never delivers. Used for trying the system out.
 }
 
 enum MailboxStatus {
   ACTIVE
-  PAUSED        // paused by a person
-  AUTO_PAUSED   // paused by the system (bounce rate, complaints)
-  ERROR         // credentials rejected or connection failing
+  PAUSED // paused by a person
+  AUTO_PAUSED // paused by the system (bounce rate, complaints)
+  ERROR // credentials rejected or connection failing
 }
 
 model Mailbox {
@@ -95,6 +95,7 @@ model Mailbox {
 
   campaignContacts CampaignContact[]
   messages         Message[]
+  testSends        TestSend[]
 }
 
 enum CampaignStatus {
@@ -116,19 +117,19 @@ model Campaign {
   mode   CampaignMode   @default(TEST)
 
   // Test mode options
-  testFastForward Boolean @default(true)  // day delays become minutes, sending window ignored
-  testRedirectTo  String?                 // if set, test emails are really delivered to this address through the mailbox
+  testFastForward Boolean @default(true) // day delays become minutes, sending window ignored
+  testRedirectTo  String? // if set, test emails are really delivered to this address through the mailbox
 
   // Sending window, in the campaign's time zone
   timezone    String @default("Asia/Dubai")
   sendDays    Int[]  @default([1, 2, 3, 4, 5]) // 0 = Sunday … 6 = Saturday
-  windowStart Int    @default(540)  // minutes after midnight (09:00)
+  windowStart Int    @default(540) // minutes after midnight (09:00)
   windowEnd   Int    @default(1020) // 17:00
 
   // Pacing across the whole campaign
-  hourlyLimit   Int @default(20)
-  minGapSeconds Int @default(90)
-  maxGapSeconds Int @default(270)
+  hourlyLimit   Int       @default(20)
+  minGapSeconds Int       @default(90)
+  maxGapSeconds Int       @default(270)
   nextSendAt    DateTime?
 
   // Behaviour
@@ -141,23 +142,23 @@ model Campaign {
   unsubscribeText   String  @default("If you'd rather not hear from me again, just let me know here: {{unsubscribeUrl}}")
 
   // Meetings: how interested contacts book a call
-  bookingMode          BookingMode @default(BUILT_IN)
-  bookingUrl           String?     // EXTERNAL: Calendly, Cal.com, Google appointment schedule …
-  meetingHostEmail     String?     // BUILT_IN: who receives the calendar invite besides the contact
-  meetingTitle         String      @default("Intro call: {{companyName|you}} × {{senderCompany|us}}")
-  meetingDurationMin   Int         @default(30)
-  meetingLocation      String?     // video link or phone number placed in the invite
-  meetingVideo         String      @default("LINK") // LINK: meetingLocation as is · ZOOM: a new Zoom meeting per booking
-  meetingDays          Int[]       @default([1, 2, 3, 4, 5])
-  meetingStart         Int         @default(600)  // 10:00 in the campaign time zone
-  meetingEnd           Int         @default(1020) // 17:00
-  meetingNoticeHours   Int         @default(12)
-  meetingHorizonDays   Int         @default(14)
+  bookingMode        BookingMode @default(BUILT_IN)
+  bookingUrl         String? // EXTERNAL: Calendly, Cal.com, Google appointment schedule …
+  meetingHostEmail   String? // BUILT_IN: who receives the calendar invite besides the contact
+  meetingTitle       String      @default("Intro call: {{companyName|you}} × {{senderCompany|us}}")
+  meetingDurationMin Int         @default(30)
+  meetingLocation    String? // video link or phone number placed in the invite
+  meetingVideo       String      @default("LINK") // LINK: meetingLocation as is · ZOOM: a new Zoom meeting per booking
+  meetingDays        Int[]       @default([1, 2, 3, 4, 5])
+  meetingStart       Int         @default(600) // 10:00 in the campaign time zone
+  meetingEnd         Int         @default(1020) // 17:00
+  meetingNoticeHours Int         @default(12)
+  meetingHorizonDays Int         @default(14)
 
   // Answering interested replies with the booking link
   autoBookingReply     Boolean @default(true)
   bookingReplyText     String  @default("Hi {{firstName|there}},\n\nGreat to hear from you. Here's a link to pick a time that suits you: {{bookingLink}}\n\nIf none of those times work, just reply with a couple that do and I'll send an invite.\n\nThanks,\n{{senderFirstName}}")
-  bookingReplyMinDelay Int     @default(4)  // minutes, randomised so it reads like a person
+  bookingReplyMinDelay Int     @default(4) // minutes, randomised so it reads like a person
   bookingReplyMaxDelay Int     @default(12)
 
   importReport Json?
@@ -168,11 +169,12 @@ model Campaign {
   startedAt   DateTime?
   completedAt DateTime?
 
-  steps    CampaignStep[]
-  contacts CampaignContact[]
-  messages Message[]
-  events   Event[]
-  meetings Meeting[]
+  steps     CampaignStep[]
+  contacts  CampaignContact[]
+  messages  Message[]
+  events    Event[]
+  meetings  Meeting[]
+  testSends TestSend[]
 }
 
 enum BookingMode {
@@ -185,7 +187,7 @@ model CampaignStep {
   id         String   @id @default(cuid())
   campaignId String
   campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  order      Int      // 1, 2, 3 …
+  order      Int // 1, 2, 3 …
   delayDays  Int      @default(0) // wait after the previous step (step 1 is always 0)
   subject    String   @default("") // template used when the contact has no per-contact copy
   body       String   @default("")
@@ -207,58 +209,58 @@ model Contact {
 }
 
 enum EnrollmentStatus {
-  QUEUED       // nothing sent yet
-  ACTIVE       // at least one step sent, more to come
-  COMPLETED    // all steps sent
+  QUEUED // nothing sent yet
+  ACTIVE // at least one step sent, more to come
+  COMPLETED // all steps sent
   REPLIED
   BOUNCED
   UNSUBSCRIBED
-  STOPPED      // stopped by a person or by a reply from the same company
-  FAILED       // gave up after repeated send errors
-  MEETING      // booked a meeting
+  STOPPED // stopped by a person or by a reply from the same company
+  FAILED // gave up after repeated send errors
+  MEETING // booked a meeting
 }
 
 enum ReplyIntent {
-  INTERESTED     // wants to talk: gets the booking link
-  QUESTION       // asked something: a person should answer
-  NOT_NOW        // maybe later
+  INTERESTED // wants to talk: gets the booking link
+  QUESTION // asked something: a person should answer
+  NOT_NOW // maybe later
   NOT_INTERESTED
-  UNSUBSCRIBE    // asked to be removed
-  WRONG_PERSON   // pointed to someone else
+  UNSUBSCRIBE // asked to be removed
+  WRONG_PERSON // pointed to someone else
   OTHER
 }
 
 model CampaignContact {
-  id          String           @id @default(cuid())
-  campaignId  String
-  campaign    Campaign         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  contactId   String
-  contact     Contact          @relation(fields: [contactId], references: [id], onDelete: Cascade)
-  mailboxId   String?
-  mailbox     Mailbox?         @relation(fields: [mailboxId], references: [id], onDelete: SetNull)
-  senderEmail String?          // sender requested by the import file, kept even if that mailbox is not connected yet
-  status      EnrollmentStatus @default(QUEUED)
-  currentStep Int              @default(0) // last step sent
-  nextStepAt  DateTime?
-  attempts    Int              @default(0)
-  lastError   String?
-  content     Json?            // per-contact copy from the sheet: [{ subject, body }, …]
-  variables   Json?            // extra columns from the sheet, usable as {{column}}
+  id                  String           @id @default(cuid())
+  campaignId          String
+  campaign            Campaign         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId           String
+  contact             Contact          @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  mailboxId           String?
+  mailbox             Mailbox?         @relation(fields: [mailboxId], references: [id], onDelete: SetNull)
+  senderEmail         String? // sender requested by the import file, kept even if that mailbox is not connected yet
+  status              EnrollmentStatus @default(QUEUED)
+  currentStep         Int              @default(0) // last step sent
+  nextStepAt          DateTime?
+  attempts            Int              @default(0)
+  lastError           String?
+  content             Json? // per-contact copy from the sheet: [{ subject, body }, …]
+  variables           Json? // extra columns from the sheet, usable as {{column}}
   threadRootMessageId String?
   lastMessageId       String?
-  repliedAt   DateTime?
-  stoppedReason String?
+  repliedAt           DateTime?
+  stoppedReason       String?
 
   // The reply, what it means, and the booking link answer
   replyText          String?
-  replyMessageId     String?      // Message-ID header of their reply, to answer in the same thread
+  replyMessageId     String? // Message-ID header of their reply, to answer in the same thread
   replyIntent        ReplyIntent?
-  replyIntentBy      String?      // "rules", "ai" or "person"
+  replyIntentBy      String? // "rules", "ai" or "person"
   bookingReplyDueAt  DateTime?
   bookingReplySentAt DateTime?
   meetingBookedAt    DateTime?
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
 
   messages Message[]
   events   Event[]
@@ -270,14 +272,36 @@ model CampaignContact {
 }
 
 enum MessageKind {
-  SEQUENCE      // Email 1, 2, 3 …
+  SEQUENCE // Email 1, 2, 3 …
   BOOKING_REPLY // the answer to an interested reply, with the booking link
-  INVITE        // calendar invite for a meeting booked on the built-in page
+  INVITE // calendar invite for a meeting booked on the built-in page
 }
 
 enum MessageStatus {
   SENT
   FAILED
+}
+
+/// A test email sent to a real inbox from the Test & launch tab ("Send yourself the sequence").
+/// Kept apart from Message so a reply to a test never counts as the contact's reply.
+model TestSend {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  mailboxId  String?
+  mailbox    Mailbox? @relation(fields: [mailboxId], references: [id], onDelete: SetNull)
+  fromEmail  String
+  toEmail    String
+  writtenFor String // the contact whose copy was used
+  step       Int
+  subject    String
+  status     String // SENT | FAILED
+  error      String?
+  sentById   String?
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId, createdAt])
+  @@index([mailboxId, createdAt])
 }
 
 model Message {
@@ -295,14 +319,14 @@ model Message {
   status            MessageStatus
   error             String?
 
-  messageIdHeader String  @unique
+  messageIdHeader String @unique
   fromEmail       String
   toEmail         String
-  deliveredTo     String  // actual RCPT TO (differs from toEmail in test mode)
+  deliveredTo     String // actual RCPT TO (differs from toEmail in test mode)
   subject         String
   bodyText        String
   bodyHtml        String
-  links           Json    @default("[]") // original URLs, indexed by click route
+  links           Json   @default("[]") // original URLs, indexed by click route
 
   sentAt         DateTime  @default(now())
   firstOpenedAt  DateTime?
@@ -362,12 +386,12 @@ model WorkerHeartbeat {
 }
 
 enum MeetingSource {
-  BOOKING_PAGE    // our built-in booking page
+  BOOKING_PAGE // our built-in booking page
   CALENDLY
   CAL_COM
   CALENDAR_INVITE // a calendar invitation seen in a connected inbox
-  WEBHOOK         // Zapier, Make or any other tool
-  MANUAL          // recorded by a teammate
+  WEBHOOK // Zapier, Make or any other tool
+  MANUAL // recorded by a teammate
 }
 
 enum MeetingStatus {
@@ -387,7 +411,7 @@ model Meeting {
   source            MeetingSource
   status            MeetingStatus    @default(BOOKED)
   externalId        String?          @unique // booking id from Calendly / Cal.com / the invite UID
-  email             String           // the person who booked
+  email             String // the person who booked
   name              String?
   company           String?
   title             String?
@@ -395,9 +419,9 @@ model Meeting {
   endsAt            DateTime?
   hostEmail         String?
   location          String?
-  phone             String?          // WhatsApp number given on the booking page, for reminders
+  phone             String? // WhatsApp number given on the booking page, for reminders
   reminderSentAt    DateTime?
-  videoId           String?          // Zoom meeting id, when one was created for this booking
+  videoId           String? // Zoom meeting id, when one was created for this booking
   notes             String?
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
@@ -424,21 +448,21 @@ model Integration {
 // ─── WhatsApp (Cloud API) ────────────────────────────────────────────────
 // The connected WhatsApp Business number. One per workspace.
 model WaAccount {
-  id             String   @id @default(cuid())
-  wabaId         String
-  phoneNumberId  String   @unique
-  displayPhone   String?
-  verifiedName   String?
-  accessTokenEnc String
-  appId          String?
-  appSecretEnc   String?  // verifies webhook signatures
-  sandbox        Boolean  @default(false) // practice number: nothing leaves the app
-  sandboxTemplates Json   @default("[]")
+  id               String   @id @default(cuid())
+  wabaId           String
+  phoneNumberId    String   @unique
+  displayPhone     String?
+  verifiedName     String?
+  accessTokenEnc   String
+  appId            String?
+  appSecretEnc     String? // verifies webhook signatures
+  sandbox          Boolean  @default(false) // practice number: nothing leaves the app
+  sandboxTemplates Json     @default("[]")
   reminderTemplate String? // approved template used for meeting reminders
   reminderLanguage String?
-  reminderHours    Int     @default(24)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  reminderHours    Int      @default(24)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }
 
 model WaContact {
@@ -448,7 +472,7 @@ model WaContact {
   tags               String[]  @default([])
   attributes         Json      @default("{}")
   optedIn            Boolean   @default(true)
-  contactId          String?   // the email contact with the same person, when known
+  contactId          String? // the email contact with the same person, when known
   lastInboundAt      DateTime?
   lastMessageAt      DateTime?
   lastMessagePreview String?
@@ -527,13 +551,13 @@ model WaMessage {
   id          String    @id @default(cuid())
   waContactId String
   waContact   WaContact @relation(fields: [waContactId], references: [id], onDelete: Cascade)
-  direction   String    // in | out
+  direction   String // in | out
   type        String    @default("text")
   body        String?
   payload     Json?
   waMessageId String?
-  status      String?   // sent | delivered | read | failed
-  source      String?   // customer | inbox | bot | broadcast | series | reminder
+  status      String? // sent | delivered | read | failed
+  source      String? // customer | inbox | bot | broadcast | series | reminder
   createdAt   DateTime  @default(now())
 
   @@index([waContactId, createdAt])
@@ -569,7 +593,7 @@ model WaFlowSession {
 model WaSeries {
   id           String   @id @default(cuid())
   name         String
-  tag          String   // joining = having this tag (a bot can add it)
+  tag          String // joining = having this tag (a bot can add it)
   intervalDays Int      @default(7)
   sendHour     Int      @default(9) // local hour in the workspace time zone
   steps        Json     @default("[]") // [{ templateName, language, variableMap }]

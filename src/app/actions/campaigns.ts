@@ -358,7 +358,7 @@ export async function reassignUnassigned(form: FormData) {
 
 /** Sends every step of the sequence for one contact to an address you choose (real delivery, no tracking). */
 export async function sendTestToMe(form: FormData) {
-  await requireUser();
+  const user = await requireUser();
   const id = str(form, "id");
   const to = str(form, "to").toLowerCase();
   const path = `/campaigns/${id}`;
@@ -378,18 +378,19 @@ export async function sendTestToMe(form: FormData) {
       const token = randomToken();
       const composed = await composeStep({ ...cc, campaign: { ...cc.campaign, trackOpens: false, trackClicks: false } }, s.order, token);
       if (!composed) continue;
-      await deliver(
-        cc.mailbox,
-        {
-          from: { name: cc.mailbox.displayName, address: cc.mailbox.email },
-          to,
-          subject: `[Test ${s.order}/${cc.campaign.steps.length} → ${cc.contact.email}] ${composed.subject}`,
-          text: composed.text,
-          html: composed.html,
-          messageId: messageIdFor(token, cc.mailbox.email),
-        },
-        "mailbox",
-      );
+      const subject = `[Test ${s.order}/${cc.campaign.steps.length} → ${cc.contact.email}] ${composed.subject}`;
+      const record = { campaignId: id, mailboxId: cc.mailbox.id, fromEmail: cc.mailbox.email, toEmail: to, writtenFor: cc.contact.email, step: s.order, subject, sentById: user.id };
+      try {
+        await deliver(
+          cc.mailbox,
+          { from: { name: cc.mailbox.displayName, address: cc.mailbox.email }, to, subject, text: composed.text, html: composed.html, messageId: messageIdFor(token, cc.mailbox.email) },
+          "mailbox",
+        );
+      } catch (e) {
+        await db.testSend.create({ data: { ...record, status: "FAILED", error: String((e as Error).message).slice(0, 500) } });
+        throw e;
+      }
+      if (cc.mailbox.provider !== "SANDBOX") await db.testSend.create({ data: { ...record, status: "SENT" } });
       sent.push(s.order);
     }
   } catch (e) {

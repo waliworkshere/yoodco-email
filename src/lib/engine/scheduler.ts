@@ -39,7 +39,16 @@ async function mailboxUsage(mode: CampaignMode, now: Date) {
     }),
   ]);
   const toMap = (rows: typeof day) => new Map(rows.map((r) => [r.mailboxId ?? "", r._count._all]));
-  return { day: toMap(day), hour: toMap(hour) };
+  const usage = { day: toMap(day), hour: toMap(hour) };
+  if (mode === "LIVE") {
+    // Test emails sent to real inboxes also use the mailbox's quota
+    const [tDay, tHour] = await Promise.all([
+      db.testSend.groupBy({ by: ["mailboxId"], where: { status: "SENT", createdAt: { gt: new Date(now.getTime() - 24 * HOUR) } }, _count: { _all: true } }),
+      db.testSend.groupBy({ by: ["mailboxId"], where: { status: "SENT", createdAt: { gt: new Date(now.getTime() - HOUR) } }, _count: { _all: true } }),
+    ]);
+    for (const [rows, m] of [[tDay, usage.day], [tHour, usage.hour]] as const) for (const r of rows) m.set(r.mailboxId ?? "", (m.get(r.mailboxId ?? "") ?? 0) + r._count._all);
+  }
+  return usage;
 }
 
 export function mailboxAvailable(

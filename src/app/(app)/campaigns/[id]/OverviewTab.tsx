@@ -5,7 +5,7 @@ import { effectiveDailyLimit, forecastDays, isInWindow, nextWindowOpen } from "@
 import { dailySends, fmtPct, peopleFunnel, perMailbox, perStep, statusCounts } from "@/lib/stats";
 import { reassignUnassigned } from "@/app/actions/campaigns";
 import { SubmitButton } from "@/components/buttons";
-import { DailyChart, enrollmentLabel, fmtDate, fmtNum, FunnelBars, Kpi, MailboxStatusBadge, Notice, stepColor } from "@/components/ui";
+import { DailyChart, enrollmentLabel, fmtDate, fmtNum, fmtRelative, FunnelBars, Kpi, MailboxStatusBadge, Notice, stepColor } from "@/components/ui";
 
 interface ImportReport {
   fileName: string;
@@ -37,6 +37,11 @@ async function scheduleStatus(c: Campaign & { steps: CampaignStep[] }) {
 }
 
 export async function OverviewTab({ campaign }: { campaign: Campaign & { steps: CampaignStep[] } }) {
+  const [tsCount, tsLast] = await Promise.all([
+    db.testSend.count({ where: { campaignId: campaign.id, status: "SENT" } }),
+    db.testSend.findFirst({ where: { campaignId: campaign.id, status: "SENT" }, orderBy: { createdAt: "desc" } }),
+  ]);
+  const testSends = { count: tsCount, last: tsLast };
   const id = campaign.id;
   const report = campaign.importReport as ImportReport | null;
   const [people, steps, boxes, series, statuses, status, remaining] = await Promise.all([
@@ -72,6 +77,11 @@ export async function OverviewTab({ campaign }: { campaign: Campaign & { steps: 
         </Notice>
       ) : null}
 
+      {testSends.count ? (
+        <div className="notice info">
+          <span><strong>{testSends.count} test email{testSends.count === 1 ? "" : "s"}</strong> sent to real inboxes{testSends.last ? `, latest to ${testSends.last.toEmail} ${fmtRelative(testSends.last.createdAt)}` : ""}. <Link href={`/campaigns/${campaign.id}?tab=launch#test-sends`}>See them</Link></span>
+        </div>
+      ) : null}
       <div className="kpis" data-tour="kpis">
         <Kpi label="Contacts" value={fmtNum(people.enrolled)} sub={`${fmtNum(people.contacted)} reached`} />
         <Kpi label="Opened" value={fmtPct(people.opened, people.contacted)} sub={`${fmtNum(people.opened)} people`} />

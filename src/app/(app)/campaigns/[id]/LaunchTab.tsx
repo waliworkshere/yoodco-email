@@ -5,7 +5,7 @@ import { env } from "@/lib/env";
 import { backToTest, goLive, sendTestToMe } from "@/app/actions/campaigns";
 import { SubmitButton } from "@/components/buttons";
 import { getSession } from "@/lib/auth";
-import { Badge, fmtNum } from "@/components/ui";
+import { Badge, fmtDate, fmtNum } from "@/components/ui";
 
 function Check({ ok, warn, children }: { ok: boolean; warn?: boolean; children: React.ReactNode }) {
   return (
@@ -18,7 +18,8 @@ function Check({ ok, warn, children }: { ok: boolean; warn?: boolean; children: 
 
 export async function LaunchTab({ campaign: c }: { campaign: Campaign & { steps: CampaignStep[] } }) {
   const me = await getSession();
-  const [samples, boxes, testSent, liveSent, unassigned, replies] = await Promise.all([
+  const [tests, samples, boxes, testSent, liveSent, unassigned, replies] = await Promise.all([
+    db.testSend.findMany({ where: { campaignId: c.id }, orderBy: { createdAt: "desc" }, take: 30 }),
     db.campaignContact.findMany({ where: { campaignId: c.id, mailboxId: { not: null } }, include: { contact: true }, take: 50, orderBy: { createdAt: "asc" } }),
     db.mailbox.findMany({ where: { campaignContacts: { some: { campaignId: c.id } } } }),
     db.message.count({ where: { campaignId: c.id, mode: "TEST" } }),
@@ -76,6 +77,32 @@ export async function LaunchTab({ campaign: c }: { campaign: Campaign & { steps:
             {env.sandboxWebUrl ? <a className="btn btn-sm" href={env.sandboxWebUrl} target="_blank" rel="noreferrer">Open Mailpit</a> : null}
           </div>
         </div>
+      </section>
+
+      <section className="card" style={{ gridColumn: "1 / -1" }} id="test-sends">
+        <div className="card-head">
+          <h2>Test emails sent to real inboxes</h2>
+          <p>{tests.length ? `${fmtNum(tests.filter((t) => t.status === "SENT").length)} sent. These count toward the mailbox's daily limit.` : "None yet. Use “Send yourself the sequence” above."}</p>
+        </div>
+        {tests.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>When</th><th>To</th><th>Email</th><th>Subject</th><th>From</th><th>Status</th></tr></thead>
+              <tbody>
+                {tests.map((t) => (
+                  <tr key={t.id}>
+                    <td className="small">{fmtDate(t.createdAt)}</td>
+                    <td>{t.toEmail}</td>
+                    <td className="num">{t.step}</td>
+                    <td className="small">{t.subject}</td>
+                    <td className="small muted">{t.fromEmail}</td>
+                    <td>{t.status === "SENT" ? <Badge tone="good" plain>Sent</Badge> : <span title={t.error ?? ""}><Badge tone="bad" plain>Failed</Badge></span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </section>
 
       <section className="card" style={{ gridColumn: "1 / -1" }}>
