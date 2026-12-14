@@ -155,6 +155,17 @@ export function openImap(m: Mailbox, auth: { user: string; pass?: string; access
   });
 }
 
+/** imapflow throws a bare "Command failed"; the server's own reply is on the error object. */
+export function imapErrorText(e: unknown): string {
+  const x = e as { message?: string; responseText?: string; executedCommand?: string; authenticationFailed?: boolean; serverResponseCode?: string };
+  const parts = [x?.message || String(e)];
+  if (x?.authenticationFailed) parts.push("login refused");
+  if (x?.serverResponseCode) parts.push(x.serverResponseCode);
+  if (x?.responseText && x.responseText !== x.message) parts.push(x.responseText);
+  if (x?.executedCommand) parts.push(`during ${String(x.executedCommand).split(" ").slice(0, 2).join(" ")}`);
+  return parts.join(" · ").slice(0, 400);
+}
+
 export async function imapAuth(m: Mailbox) {
   const user = m.username || m.email;
   return isOAuth(m) ? { user, accessToken: await getAccessToken(m) } : { user, pass: m.secretEnc ? decrypt(m.secretEnc) : "" };
@@ -186,7 +197,7 @@ export async function verifyMailbox(m: Mailbox): Promise<{ smtp: string; imap: s
       await client.logout();
     } catch (e) {
       ok = false;
-      imap = (e as Error).message;
+      imap = imapErrorText(e);
     }
   }
   return { smtp, imap, ok };

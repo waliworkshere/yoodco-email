@@ -2,7 +2,7 @@ import type { Mailbox } from "@prisma/client";
 import { simpleParser } from "mailparser";
 import { db } from "../db";
 import { env } from "../env";
-import { imapAuth, openImap, serverSettings } from "../mail/transport";
+import { imapAuth, imapErrorText, openImap, serverSettings } from "../mail/transport";
 import { applyAutoReply, applyBounce, applyReply } from "./outcomes";
 import { cleanReply } from "./intent";
 import { parseInvite } from "../meetings/ics";
@@ -219,7 +219,7 @@ export async function scanInboxes(now = new Date()) {
     try {
       out[m.email] = await scanMailbox(m);
     } catch (e) {
-      const err = (e as Error).message;
+      const err = imapErrorText(e);
       out[m.email] = { error: err };
       await db.mailbox.update({ where: { id: m.id }, data: { lastInboxCheckAt: now, lastError: `Inbox check: ${err}`, lastErrorAt: now } });
     }
